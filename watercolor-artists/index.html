@@ -30,6 +30,14 @@
     .batch-tab span { color: var(--muted); font-size: 12px; }
     .batch-tab.active { color: #fff; background: #2d3842; border-color: #2d3842; }
     .batch-tab.active span { color: #dbe3ea; }
+    .batch-tab-paused { color: #a12c24; background: #fff5f4; border-color: #cf7b73; }
+    .batch-tab-paused span { color: inherit; }
+    .batch-tab-paused.active { color: #fff; background: #a12c24; border-color: #a12c24; }
+    .batch-tab-paused.active span { color: inherit; }
+    .batch-pause-icon { margin-right: 4px; }
+    .batch-pause-label { margin-left: 6px; font-weight: 700; white-space: nowrap; }
+    .batch-pause-notice { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; color: #8c241d; background: #fff0ef; border-left: 4px solid #a12c24; font-size: 13px; }
+    .batch-pause-notice[hidden] { display: none; }
     .pending-works { min-height: 92px; display: grid; place-items: center; color: var(--muted); background: #f7f9fb; border: 1px dashed var(--line); border-radius: 4px; font-size: 12px; text-align: center; }
     input { width: 100%; height: 36px; padding: 0 10px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
     .table-wrap { overflow: auto; background: var(--paper); border: 1px solid var(--line); }
@@ -117,9 +125,10 @@
     <nav class="batch-tabs" aria-label="Партии художников">
       <button class="batch-tab" type="button" data-batch-tab="1">Партия 1 <span>14</span></button>
       <button class="batch-tab" type="button" data-batch-tab="2">Партия 2 <span>13</span></button>
-      <button class="batch-tab" type="button" data-batch-tab="3">Партия 3 <span>10</span></button>
+      <button class="batch-tab batch-tab-paused" type="button" data-batch-tab="3" title="Вся партия на паузе"><span class="batch-pause-icon" aria-hidden="true">&#10060;</span>Партия 3 <span>10</span><span class="batch-pause-label">На паузе</span></button>
       <button class="batch-tab" type="button" data-batch-tab="4">Партия 4 <span>9</span></button>
     </nav>
+    <div class="batch-pause-notice" id="batchPauseNotice" role="status" hidden><span aria-hidden="true">&#10060;</span><div><strong>Партия 3 на паузе.</strong> Работа со всей партией приостановлена.</div></div>
     <div class="empty" id="empty">По этому фильтру ничего не найдено.</div>
     <div class="table-wrap">
       <table>
@@ -2513,6 +2522,7 @@
     const batchTabs = Array.from(document.querySelectorAll("[data-batch-tab]"));
     const availableBatches = new Set(batchTabs.map(tab => tab.dataset.batchTab));
     const batchMeta = document.getElementById("batchMeta");
+    const batchPauseNotice = document.getElementById("batchPauseNotice");
     const batchStorageKey = "sr-watercolor-active-batch-v1";
     let activeBatch = "1";
     const viewer = document.getElementById("viewer");
@@ -2548,6 +2558,8 @@
 
     function setActiveBatch(batch, options = {}) {
       activeBatch = availableBatches.has(batch) ? batch : "1";
+      const paused = activeBatch === "3";
+      batchPauseNotice.hidden = !paused;
       try { localStorage.setItem(batchStorageKey, activeBatch); } catch (error) {}
       batchTabs.forEach(tab => {
         const selected = tab.dataset.batchTab === activeBatch;
@@ -2557,7 +2569,7 @@
       if (batchMeta) {
         const count = artists.filter(artist => String(artist.batch || 1) === activeBatch).length;
         const noun = count % 10 === 1 && count % 100 !== 11 ? "художник" : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "художника" : "художников";
-        batchMeta.textContent = `Партия ${activeBatch}: ${count} ${noun}. Статусы синхронизируются с Google Таблицей.`;
+        batchMeta.textContent = `Партия ${activeBatch}: ${count} ${noun}.${paused ? " На паузе." : ""} Статусы синхронизируются с Google Таблицей.`;
       }
       if (options.updateUrl) {
         const cleanPath = window.location.pathname.replace(/index\.html$/, "");
